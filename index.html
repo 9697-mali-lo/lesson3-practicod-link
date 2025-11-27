@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מערכת הפצת קורות חיים</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 400px; }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #34495e; }
+        input[type="text"], textarea, input[type="file"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        textarea { resize: vertical; }
+        button { width: 100%; padding: 12px; background-color: #0078d4; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; transition: background 0.3s; }
+        button:hover { background-color: #005a9e; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        .note { font-size: 12px; color: #7f8c8d; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>שליחת מועמד למעסיקים</h2>
+    <form id="emailForm">
+        <div class="form-group">
+            <label for="recipients">נמענים (מופרדים בפסיק):</label>
+            <input type="text" id="recipients" placeholder="hr@company1.com, boss@company2.com" required>
+            <div class="note">* ייפתח חלון נפרד לכל נמען</div>
+        </div>
+
+        <div class="form-group">
+            <label for="subject">נושא המייל:</label>
+            <input type="text" id="subject" value="מועמד למשרת פיתוח - קורות חיים" required>
+        </div>
+
+        <div class="form-group">
+            <label for="body">גוף ההודעה:</label>
+            <textarea id="body" rows="4">שלום רב,
+מצ"ב קורות חיים של מועמד רלוונטי למשרה.
+אשמח לשמוע מכם.
+בברכה.</textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="cvFile">קובץ קורות חיים:</label>
+            <input type="file" id="cvFile" accept=".pdf,.doc,.docx" required>
+        </div>
+
+        <button type="submit" id="sendBtn">פתח טיוטות ב-Outlook</button>
+    </form>
+</div>
+
+<script>
+    document.getElementById('emailForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const btn = document.getElementById('sendBtn');
+        const originalText = btn.innerText;
+        btn.innerText = "מעבד נתונים...";
+        btn.disabled = true;
+
+        // איסוף הנתונים
+        const formData = new FormData();
+        formData.append('recipients', document.getElementById('recipients').value);
+        formData.append('subject', document.getElementById('subject').value);
+        formData.append('body', document.getElementById('body').value);
+        formData.append('file', document.getElementById('cvFile').files[0]);
+
+        try {
+            // שליחה לשרת המקומי
+            const response = await fetch('http://localhost:5000/create-draft', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                alert('הפעולה בוצעה בהצלחה!\nבדוק את שורת המשימות שלך, חלונות Outlook נפתחו.');
+            } else {
+                alert('שגיאה: ' + result.message);
+            }
+
+        } catch (error) {
+            console.error('Error:', error);
+            alert('שגיאה בתקשורת עם השרת המקומי.\nהאם הקובץ server.py רץ ברקע?');
+        } finally {
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>
